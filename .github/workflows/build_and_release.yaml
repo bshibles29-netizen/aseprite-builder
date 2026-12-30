@@ -76,6 +76,7 @@ jobs:
           if [[ "${{ runner.os }}" == "Windows" ]] ; then
             choco install wget -y --no-progress
             wget https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/Skia-Windows-Release-x64.zip
+            powershell.exe -Command "Expand-Archive -Path Skia-Windows-Release-x64.zip -DestinationPath skia -Force"
           elif [[ "${{ runner.os }}" == "macOS" ]] ; then
             wget https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/Skia-macOS-Release-arm64.zip
             unzip Skia-macOS-Release-arm64.zip -d skia
@@ -83,7 +84,13 @@ jobs:
             wget https://github.com/aseprite/skia/releases/download/m124-08a5439a6b/Skia-Linux-Release-x64.zip
             unzip Skia-Linux-Release-x64.zip -d skia
           fi
-      - uses: aseprite/get-ninja@main
+      - name: Install Ninja
+      shell: pwsh
+      if: runner.os == 'Windows'
+      run: |choco install ninja -y --no-progress
+
+- uses: aseprite/get-ninja@main
+  if: runner.os != 'Windows'
       - uses: ilammy/msvc-dev-cmd@v1
         if: runner.os == 'Windows'
       - name: Generating Makefiles
@@ -101,7 +108,7 @@ jobs:
           fi
 
           cmake -S . -B build -G Ninja \
-            -DCMAKE_BUILD_TYPE=${{ matrix.build_type }} \
+            -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }}
             -DCMAKE_OSX_DEPLOYMENT_TARGET=10.9 \
             -DENABLE_TESTS=OFF \
             -DENABLE_SCRIPTING=$enable_scripting \
